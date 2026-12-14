@@ -56,15 +56,34 @@ td.sc{color:#14171c;font:700 16px var(--display);min-width:44px}
 #sketch{position:fixed;inset:0;background:rgba(0,0,0,.75);display:grid;place-content:center;gap:10px;padding:16px;z-index:20}
 #sketch canvas{background:#fff;width:min(92vw,900px);aspect-ratio:16/9;touch-action:none;border-radius:6px}
 @media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.rail{flex-direction:row;overflow-x:auto;padding:3px}.rail>*{flex:0 0 auto;max-width:200px}}
+#print{display:none}
+#pm{justify-content:flex-end;margin-top:8px}
+@page{size:A4;margin:14mm}
+@media print{
+  .wrap,#sketch{display:none!important}
+  body{background:#fff;color:#000;font-size:11pt}
+  #print{display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print section{break-before:page}#print section:first-child{break-before:auto}
+  #print h1{font-size:18pt}#print h2{font-size:13pt;margin:0 0 6px;border-bottom:2px solid #000;break-after:avoid}
+  #print .txt{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--script);font-size:12pt}
+  #print table{table-layout:fixed;font-size:10.5pt}#print th,#print td{border-color:#888;white-space:pre-wrap;overflow-wrap:anywhere}#print th{width:30%}
+  #print tr{break-inside:avoid}
+  #print .pg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #print .pc{border:1px solid #888;break-inside:avoid;overflow-wrap:anywhere;min-width:0}
+  #print .pc .frame{border-bottom:1px solid #888}
+  #print .pc p{margin:4px 8px;white-space:pre-wrap;font-size:10pt}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header class="top"><h1>สมุดกองถ่าย</h1><span id="status" role="status">กำลังโหลด…</span>
-<button id="exp">สำรองข้อมูล</button><button id="imp">กู้คืนจากไฟล์</button><input type="file" id="file" accept=".json" hidden></header>
+<button id="pdf" class="pri" aria-expanded="false">PDF / ปริ้น</button><button id="exp">สำรองข้อมูล</button><button id="imp">กู้คืนจากไฟล์</button><input type="file" id="file" accept=".json" hidden></header>
+<div class="row" id="pm" hidden><span>เลือกสิ่งที่จะพิมพ์</span><button data-pdf="script">บท</button><button data-pdf="breakdown">Breakdown</button><button data-pdf="board">Storyboard</button><button data-pdf="all">ทั้งหมด</button></div>
 <nav role="tablist" id="tabs"></nav>
 <main id="main"><p class="empty">กำลังโหลดข้อมูล…</p></main>
 </div>
+<div id="print"></div>
 <div id="sketch" hidden><canvas id="cv" width="640" height="360"></canvas>
 <div class="row"><button id="pen" class="pri">ปากกา</button><button id="era">ยางลบ</button><button id="clr">ล้างภาพ</button><span class="row end"><button id="cancel">ยกเลิก</button><button id="ok" class="pri">ใช้ภาพนี้</button></span></div></div>
 <script>
@@ -210,6 +229,28 @@ function apply(d){
   const old=[...Object.keys(S.scenes).map(i=>'scenes/'+i),...Object.keys(S.shots).map(i=>'shots/'+i)];
   S.project=d.project;S.scenes=d.scenes;S.shots=d.shots;cur=null;
   new Set([...old,'meta/project',...Object.keys(S.scenes).map(i=>'scenes/'+i),...Object.keys(S.shots).map(i=>'shots/'+i)]).forEach(k=>save(k,0));render()}
+
+/* ---------- print / PDF ---------- */
+function printHTML(kind){
+  const all=scenes(),want=k=>kind===k||kind==='all',P=S.project;
+  const head=(t,s,i)=>`<h2>ซีน ${i+1} · ${esc(s.title)} — ${t}</h2><p>${esc(s.ie)} · ${esc(s.place)} · ${esc(s.time)}</p>`;
+  let h=`<section><h1>${esc(P.title||'ไม่มีชื่อเรื่อง')}</h1><p class="txt">${esc(P.logline)}</p>${want('script')?`<p class="txt">${esc(P.synopsis)}</p>`:''}</section>`,out='';
+  if(want('script'))out+=`<section>${all.map(([,s],i)=>`${head('บท',s,i)}<div class="txt">${esc(s.script)}</div>`).join('')}</section>`;
+  if(want('breakdown'))out+=all.map(([,s],i)=>`<section>${head('Breakdown',s,i)}<table>${BD.map(([f,l])=>`<tr><th>${l}</th><td>${esc(s[f])}</td></tr>`).join('')}</table></section>`).join('');
+  if(want('board'))out+=all.map(([id,s],i)=>{const sh=shotsOf(id);return sh.length?`<section>${head('Storyboard',s,i)}<div class="pg">${sh.map(([,x],j)=>`<div class="pc"><div class="frame">${x.img?.startsWith('data:image/')?`<img src="${esc(x.img)}" alt="">`:''}</div><p><b>ช็อต ${i+1}.${j+1}</b> · ${esc(x.size)} · ${esc(x.angle)} · ${esc(x.move)} · ${esc(x.sec)} วิ</p><p>${esc(x.desc)}</p><p>${esc(x.sound)}</p></div>`).join('')}</div></section>`:''}).join('');
+  return h+out;
+}
+function menu(open){$('pm').hidden=!open;$('pdf').setAttribute('aria-expanded',open)}
+$('pdf').onclick=()=>menu($('pm').hidden);
+document.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=async()=>{
+  if(!ready)return;
+  if(!scenes().length){status('ยังไม่มีซีนให้พิมพ์');return}
+  $('print').innerHTML=printHTML(b.dataset.pdf);menu(false);
+  await Promise.all([...$('print').querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+  window.print();
+});
+addEventListener('beforeprint',()=>{if(!$('print').innerHTML)$('print').innerHTML=printHTML('all')});
+addEventListener('afterprint',()=>$('print').innerHTML='');
 
 /* ---------- start ---------- */
 $('exp').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
