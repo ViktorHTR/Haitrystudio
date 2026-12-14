@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>สมุดกองถ่าย</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Sarabun:wght@400;600&display=swap">
+<style>
+/* layout: header / tabs / scene rail + one working pane */
+[hidden]{display:none!important}
+img{max-width:100%}
+body{margin:0}
+:root{color-scheme:light;--bg:#eef0f3;--panel:#fff;--fg:#171b22;--muted:#5d6573;--line:#d3d8e0;--accent:#b4471f;--on:#fff;
+--s-id:#fdfdfd;--s-ed:#ffe474;--s-in:#a9cdf5;--s-en:#a9dfb1;
+--display:'Chakra Petch','IBM Plex Sans Thai',sans-serif;--body:'IBM Plex Sans Thai',system-ui,sans-serif;--script:'Sarabun',serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111419;--panel:#1a1f27;--fg:#e8eaee;--muted:#98a1b0;--line:#303845;--accent:#ee8a55;--on:#17100c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111419;--panel:#1a1f27;--fg:#e8eaee;--muted:#98a1b0;--line:#303845;--accent:#ee8a55;--on:#17100c;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body)}
+*{box-sizing:border-box}
+.wrap{max-width:1180px;margin:0 auto;padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:22px}h2{font-size:19px}h3{font-size:15px}
+header.top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#status{color:var(--muted);font-size:13px;margin-right:auto}
+button,.btn{font:500 14px var(--body);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--line);margin:14px 0}
+nav button{border:0;background:none;border-radius:0;border-bottom:3px solid transparent;white-space:nowrap;color:var(--muted)}
+nav button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--fg);font-weight:600}
+.cols{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
+.rail{display:flex;flex-direction:column;gap:6px;min-width:0}
+.strip{display:flex;gap:8px;text-align:left;color:#14171c;border:2px solid transparent;border-radius:4px;min-width:0;box-shadow:0 0 0 1px var(--line)}
+.strip b{font-family:var(--display)}.strip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.id{background:var(--s-id)}.ed{background:var(--s-ed)}.in{background:var(--s-in)}.en{background:var(--s-en)}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row.end{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted);min-width:0}
+input,textarea,select{font:15px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%;min-width:0}
+textarea{resize:vertical;line-height:1.7}
+textarea.script{font:16px/1.9 var(--script);min-height:420px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px}
+.shot{border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.frame{aspect-ratio:16/9;background:#fff;display:grid;place-items:center;color:#777;border-bottom:1px solid var(--line)}
+.frame img{width:100%;height:100%;object-fit:contain}
+.shot .body{padding:10px;display:flex;flex-direction:column;gap:8px}
+.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;min-width:90px}
+td.sc{color:#14171c;font:700 16px var(--display);min-width:44px}
+.empty{color:var(--muted);text-align:center;padding:40px 12px;display:flex;flex-direction:column;gap:12px;align-items:center}
+#sketch{position:fixed;inset:0;background:rgba(0,0,0,.75);display:grid;place-content:center;gap:10px;padding:16px;z-index:20}
+#sketch canvas{background:#fff;width:min(92vw,900px);aspect-ratio:16/9;touch-action:none;border-radius:6px}
+@media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.rail{flex-direction:row;overflow-x:auto;padding:3px}.rail>*{flex:0 0 auto;max-width:200px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><h1>สมุดกองถ่าย</h1><span id="status" role="status">กำลังโหลด…</span>
+<button id="exp">สำรองข้อมูล</button><button id="imp">กู้คืนจากไฟล์</button><input type="file" id="file" accept=".json" hidden></header>
+<nav role="tablist" id="tabs"></nav>
+<main id="main"><p class="empty">กำลังโหลดข้อมูล…</p></main>
+</div>
+<div id="sketch" hidden><canvas id="cv" width="640" height="360"></canvas>
+<div class="row"><button id="pen" class="pri">ปากกา</button><button id="era">ยางลบ</button><button id="clr">ล้างภาพ</button><span class="row end"><button id="cancel">ยกเลิก</button><button id="ok" class="pri">ใช้ภาพนี้</button></span></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const S={project:{},scenes:{},shots:{}};
+let tab='story',cur=null,ready=false,armed='';
+const TABS=[['story','เรื่อง'],['script','บท'],['breakdown','Breakdown'],['board','Storyboard'],['all','ตารางรวม']];
+const BD=[['cast','ตัวละคร / นักแสดง'],['extras','ตัวประกอบ'],['props','อุปกรณ์ประกอบฉาก'],['set','การจัดฉาก'],['costume','เสื้อผ้า'],['makeup','แต่งหน้า / ทำผม'],['vehicle','ยานพาหนะ / สัตว์'],['sfx','เสียง / เอฟเฟกต์'],['gear','อุปกรณ์กล้อง / ไฟ'],['note','หมายเหตุ']];
+
+/* ---------- storage (IndexedDB ในเบราว์เซอร์) ---------- */
+let idb=null,timer=null,dirty=false,failed='';
+const status=t=>$('status').textContent=t;
+const idle=()=>status(failed||(dirty?'กำลังบันทึก…':'บันทึกในเบราว์เซอร์นี้แล้ว'));
+const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('filmbook',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const valOf=k=>{const [c,id]=k.split('/');return c==='meta'?S.project:S[c][id]};
+function save(k,wait=500){if(!ready)return;dirty=true;clearTimeout(timer);timer=setTimeout(flush,wait);idle()}
+function flush(){
+  if(!dirty)return;clearTimeout(timer);dirty=false;
+  const fail=()=>{failed='บันทึกไม่ได้ กด “สำรองข้อมูล” ไว้ก่อนปิดหน้านี้';idle()};
+  try{const t=idb.transaction('data','readwrite');t.objectStore('data').put(S,'state');t.oncomplete=()=>{failed='';idle()};t.onerror=t.onabort=fail}catch(e){fail()}
+}
+addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+addEventListener('pagehide',flush);
+
+/* ---------- model ---------- */
+const scenes=()=>Object.entries(S.scenes).sort((a,b)=>a[1].order-b[1].order);
+const shotsOf=sid=>Object.entries(S.shots).filter(([,s])=>s.scene===sid).sort((a,b)=>a[1].order-b[1].order);
+const next=list=>list.length?list[list.length-1][1].order+1:1;
+const strip=s=>s.ie==='EXT'?(s.time==='กลางคืน'?'en':'ed'):(s.time==='กลางคืน'?'in':'id');
+const numOf=id=>scenes().findIndex(x=>x[0]===id)+1;
+function addScene(data={}){const id=uid();S.scenes[id]={order:next(scenes()),title:'ซีนใหม่',ie:'INT',time:'กลางวัน',place:'',script:'',...data};cur=id;save('scenes/'+id,0);return id}
+function addShot(sid,data={}){const id=uid();S.shots[id]={scene:sid,order:next(shotsOf(sid)),size:'MS',angle:'ระดับสายตา',move:'นิ่ง',sec:3,desc:'',sound:'',img:'',...data};save('shots/'+id,0)}
+function sample(){
+  S.project={title:'ร้านปิดสี่ทุ่ม (ตัวอย่าง)',logline:'เจ้าของร้านก๋วยเตี๋ยวรอลูกค้าคนสุดท้ายที่มาทุกคืน',synopsis:''};save('meta/project',0);
+  const a=addScene({title:'ลูกค้าคนสุดท้าย',ie:'INT',time:'กลางคืน',place:'ร้านก๋วยเตี๋ยว',script:'ป้าศรีเก็บเก้าอี้ นาฬิกาบอกเวลาสี่ทุ่ม เสียงกระดิ่งประตูดังขึ้น\n\nต้น: ยังทันไหมครับป้า\nป้าศรี: ทันสิ ป้ารออยู่',cast:'ป้าศรี, ต้น',props:'เก้าอี้พลาสติก, นาฬิกาแขวน, ชามก๋วยเตี๋ยว',sfx:'เสียงกระดิ่งประตู'});
+  addShot(a,{size:'WS',desc:'ร้านเกือบว่าง ป้าศรียกเก้าอี้ขึ้นโต๊ะ',sec:5});addShot(a,{size:'CU',desc:'นาฬิกาบอกเวลา 22:00',sec:2});
+}
+
+/* ---------- views ---------- */
+const inp=(k,f,label,type='input',extra='')=>{const v=valOf(k)?.[f]??'',id=('f-'+k+'-'+f).replace('/','-'),a=`id="${id}" data-k="${k}" data-f="${f}" ${extra}`;
+  return `<label for="${id}">${label}${type==='area'?`<textarea ${a}>${esc(v)}</textarea>`:`<input ${a} value="${esc(v)}">`}</label>`};
+const sel=(k,f,label,opts)=>{const v=valOf(k)[f],id=('f-'+k+'-'+f).replace('/','-');return `<label for="${id}">${label}<select id="${id}" data-k="${k}" data-f="${f}">${opts.map(o=>{const [a,b]=[].concat(o);return `<option value="${esc(a)}"${a===v?' selected':''}>${esc(b??a)}</option>`}).join('')}</select></label>`};
+const btn=(act,label,cls='',extra='')=>`<button data-act="${act}" class="${cls}" ${extra}>${label}</button>`;
+const del=(act,label)=>btn(act,armed===act?'กดอีกครั้งเพื่อลบ':label);
+
+function sceneView(){
+  const k='scenes/'+cur,s=S.scenes[cur],n=numOf(cur),all=scenes();
+  const head=(t,go)=>`<div class="row"><h2>ซีน ${n} · ${t}</h2><span class="row end">${go}</span></div>`;
+  const meta=`<div class="grid">${inp(k,'title','ชื่อซีน')}${sel(k,'ie','ภายใน / ภายนอก',[['INT','INT · ภายใน'],['EXT','EXT · ภายนอก']])}${sel(k,'time','ช่วงเวลา',['กลางวัน','กลางคืน','เช้า','เย็น'])}${inp(k,'place','สถานที่')}</div>`;
+  if(tab==='script')return head('บท',btn('go:breakdown','ไป Breakdown →','pri'))+meta+inp(k,'script','บทและการกระทำ (บทพูดเขียนแบบ “ชื่อ: คำพูด”)','area','class="script"')+
+    `<div class="row">${btn('up','เลื่อนขึ้น','',n===1?'disabled':'')}${btn('down','เลื่อนลง','',n===all.length?'disabled':'')}<span class="row end">${del('delscene','ลบซีนนี้')}</span></div>`;
+  if(tab==='breakdown')return head('Breakdown',btn('go:script','← บท')+btn('go:board','ไป Storyboard →','pri'))+meta+
+    `<div class="row">${btn('pull','ดึงชื่อตัวละครจากบท')}</div><div class="grid">${BD.map(([f,l])=>inp(k,f,l,'area','rows="3"')).join('')}</div>`;
+  const shots=shotsOf(cur);
+  const total=shots.reduce((t,[,x])=>t+(+x.sec||0),0);
+  return head('Storyboard',btn('go:breakdown','← Breakdown'))+
+  `<div class="row">${btn('addshot','+ เพิ่มช็อต','pri')}<span>${shots.length} ช็อต · ${total} วินาที</span></div>`+
+  (shots.length?`<div class="shots">${shots.map(([id,x],i)=>{const q='shots/'+id;return `<article class="shot"><div class="frame">${x.img?.startsWith('data:image/')?`<img src="${esc(x.img)}" alt="ภาพช็อต ${n}.${i+1}">`:'ยังไม่มีภาพ'}</div><div class="body">
+  <div class="row"><h3>ช็อต ${n}.${i+1}</h3><span class="row end">${btn('draw:'+id,'วาด')}${btn('pic:'+id,'ใส่รูป')}</span></div>
+  <div class="three">${sel(q,'size','ขนาดภาพ',[['EWS','EWS กว้างมาก'],['WS','WS กว้าง'],['MS','MS กลาง'],['MCU','MCU ครึ่งอก'],['CU','CU ใกล้'],['ECU','ECU ใกล้มาก'],['OTS','OTS ข้ามไหล่'],['POV','POV แทนสายตา']])}${sel(q,'angle','มุมกล้อง',['ระดับสายตา','มุมสูง','มุมต่ำ','Bird’s eye','เอียง'])}${sel(q,'move','การเคลื่อนกล้อง',['นิ่ง','Pan','Tilt','Dolly','Tracking','Zoom','Handheld'])}${inp(q,'sec','วินาที','input','type="number" min="0"')}</div>
+  ${inp(q,'desc','สิ่งที่เกิดในภาพ','area','rows="2"')}${inp(q,'sound','เสียง / บทพูด','area','rows="2"')}
+  <div class="row">${btn('left:'+id,'← ก่อน','',i?'':'disabled')}${btn('right:'+id,'หลัง →','',i<shots.length-1?'':'disabled')}<span class="row end">${del('delshot:'+id,'ลบ')}</span></div></div></article>`}).join('')}</div>`
+  :`<p class="empty">ซีนนี้ยังไม่มีช็อต กด “เพิ่มช็อต” เพื่อเริ่มวาง storyboard</p>`);
+}
+
+function render(){
+  $('tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-act="go:${k}">${l}</button>`).join('');
+  const all=scenes();
+  if(!S.scenes[cur])cur=all[0]?.[0]??null;
+  let h;
+  if(tab==='story')h=`<section class="pane"><h2>เรื่อง</h2>${inp('meta/project','title','ชื่อเรื่อง')}${inp('meta/project','logline','Logline (เรื่องนี้ในหนึ่งประโยค)')}${inp('meta/project','synopsis','เรื่องย่อ / โครงเรื่อง','area','rows="12"')}
+    <div class="row">${all.length?btn('go:script','ไปเขียนบท →','pri'):btn('addscene','+ สร้างซีนแรก','pri')+btn('sample','ลองด้วยตัวอย่าง')}</div></section>`;
+  else if(!all.length)h=`<section class="pane empty"><p>ยังไม่มีซีน สร้างซีนก่อนเพื่อเขียนบท ทำ breakdown และ storyboard</p><div class="row">${btn('addscene','+ สร้างซีนแรก','pri')}${S.project.title?'':btn('sample','ลองด้วยตัวอย่าง')}</div></section>`;
+  else if(tab==='all')h=`<section class="pane"><h2>ตารางรวม Breakdown</h2><p style="margin:0;color:var(--muted)">สีตามแถบ stripboard: ขาว = ภายในกลางวัน, เหลือง = ภายนอกกลางวัน, น้ำเงิน = ภายในกลางคืน, เขียว = ภายนอกกลางคืน</p><div class="scroll"><table><tr><th>ซีน</th><th>ชื่อ / สถานที่</th>${BD.slice(0,9).map(x=>`<th>${x[1]}</th>`).join('')}<th>Storyboard</th></tr>${all.map(([id,s],i)=>`<tr><td class="sc ${strip(s)}">${i+1}</td><td>${esc(s.title)}<br><small>${esc(s.ie)} · ${esc(s.place)} · ${esc(s.time)}</small></td>${BD.slice(0,9).map(([f])=>`<td>${esc(s[f])}</td>`).join('')}<td>${btn('open:'+id,shotsOf(id).length+' ช็อต →','pri')}</td></tr>`).join('')}</table></div></section>`;
+  else h=`<div class="cols"><aside class="rail">${all.map(([id,s],i)=>`<button class="strip ${strip(s)}${id===cur?' on':''}" data-act="sel:${id}"><b>${i+1}</b><span>${esc(s.title)}</span></button>`).join('')}${btn('addscene','+ เพิ่มซีน')}</aside><section class="pane">${sceneView()}</section></div>`;
+  $('main').innerHTML=h;
+}
+/* ---------- events ---------- */
+document.addEventListener('input',e=>{const {k,f}=e.target.dataset;if(!k||!ready)return;
+  if(k==='meta/project')S.project={...S.project,[f]:e.target.value};
+  else{const [c,id]=k.split('/');if(!S[c][id])return;S[c][id]={...S[c][id],[f]:e.target.value}}
+  save(k)});
+document.addEventListener('change',e=>{if(['title','ie','time'].includes(e.target.dataset.f)&&e.target.dataset.k?.startsWith('scenes/')){
+  const b=document.querySelector(`[data-act="sel:${cur}"]`),s=S.scenes[cur];
+  if(b){b.className=`strip ${strip(s)} on`;b.querySelector('span').textContent=s.title}}});
+function swap(col,list,id,d){const i=list.findIndex(x=>x[0]===id),o=list[i+d];if(!o)return;const a=S[col][id],b=o[1];
+  S[col][id]={...a,order:b.order};S[col][o[0]]={...b,order:a.order};save(col+'/'+id,0);save(col+'/'+o[0],0)}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el||!ready)return;
+  const act=el.dataset.act,[op,id]=act.split(':');
+  if(op.startsWith('del')&&armed!==act){armed=act;render();return}
+  armed='';
+  if(op==='go')tab=id;
+  else if(op==='sel')cur=id;
+  else if(op==='open'){cur=id;tab='board'}
+  else if(op==='addscene'){addScene();tab='script'}
+  else if(op==='sample'){sample();tab='script'}
+  else if(op==='up'||op==='down')swap('scenes',scenes(),cur,op==='up'?-1:1);
+  else if(op==='left'||op==='right')swap('shots',shotsOf(cur),id,op==='left'?-1:1);
+  else if(op==='addshot')addShot(cur);
+  else if(op==='delshot'){delete S.shots[id];save('shots/'+id,0)}
+  else if(op==='delscene'){shotsOf(cur).forEach(([i])=>{delete S.shots[i];save('shots/'+i,0)});delete S.scenes[cur];save('scenes/'+cur,0);cur=null}
+  else if(op==='pull'){const s=S.scenes[cur],have=(s.cast||'').split(',').map(x=>x.trim()).filter(Boolean);
+    for(const m of (s.script||'').matchAll(/^\s*([^:\n]{1,30}):/gm)){const n=m[1].trim();if(!have.includes(n))have.push(n)}
+    S.scenes[cur]={...s,cast:have.join(', ')};save('scenes/'+cur,0)}
+  else if(op==='draw'){openSketch(id);return}
+  else if(op==='pic'){picFor=id;$('file').accept='image/*';$('file').click();return}
+  const top=op==='go'||op==='sel'||op==='open';render();if(top)$('tabs').scrollIntoView({block:'nearest'});
+});
+
+/* ---------- images ---------- */
+let picFor=null,drawFor=null,erase=false,last=null;
+const cv=$('cv'),cx=cv.getContext('2d');
+const blank=()=>{cx.fillStyle='#fff';cx.fillRect(0,0,640,360)};
+function fit(src){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const r=Math.min(640/im.width,360/im.height),w=im.width*r,h=im.height*r;cx.drawImage(im,(640-w)/2,(360-h)/2,w,h);ok()};im.onerror=no;im.src=src})}
+const jpg=()=>cv.toDataURL('image/jpeg',.72);
+function setImg(id,v){if(!S.shots[id])return;S.shots[id]={...S.shots[id],img:v};save('shots/'+id,0);render()}
+function openSketch(id){drawFor=id;blank();if(S.shots[id].img?.startsWith('data:image/'))fit(S.shots[id].img);tool(false);$('sketch').hidden=false}
+function tool(v){erase=v;$('era').className=v?'pri':'';$('pen').className=v?'':'pri'}
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*360/r.height]};
+function line(a,b){cx.strokeStyle=erase?'#fff':'#14171c';cx.lineWidth=erase?24:3;cx.lineCap='round';cx.beginPath();cx.moveTo(...a);cx.lineTo(...b);cx.stroke()}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);last=pos(e);line(last,last)};
+cv.onpointermove=e=>{if(last){const p=pos(e);line(last,p);last=p}};
+cv.onpointerup=cv.onpointercancel=()=>last=null;
+$('pen').onclick=()=>tool(false);$('era').onclick=()=>tool(true);$('clr').onclick=blank;
+$('cancel').onclick=()=>$('sketch').hidden=true;
+$('ok').onclick=()=>{$('sketch').hidden=true;setImg(drawFor,jpg())};
+
+/* ---------- backup ---------- */
+let restore=null;
+const resetImp=()=>{restore=null;$('imp').textContent='กู้คืนจากไฟล์'};
+$('imp').onclick=()=>{if(!ready)return;
+  if(restore){apply(restore);resetImp();return}
+  picFor=null;$('file').accept='.json';$('file').click()};
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(picFor){const url=URL.createObjectURL(f),id=picFor;picFor=null;blank();try{await fit(url);setImg(id,jpg())}catch(x){status('เปิดรูปนี้ไม่ได้ ลองไฟล์ JPG หรือ PNG')}URL.revokeObjectURL(url);return}
+  try{const d=JSON.parse(await f.text()),ok=o=>o&&typeof o==='object'&&Object.entries(o).every(([k,v])=>/^[a-z0-9]+$/i.test(k)&&v&&typeof v==='object');
+    if(!d.project||!ok(d.scenes)||!ok(d.shots))throw 0;restore=d;$('imp').textContent='กดอีกครั้งเพื่อแทนที่ข้อมูลทั้งหมด';setTimeout(resetImp,8000)}
+  catch(x){status('ไฟล์นี้ไม่ใช่ไฟล์สำรองของสมุดกองถ่าย')}};
+function apply(d){
+  const old=[...Object.keys(S.scenes).map(i=>'scenes/'+i),...Object.keys(S.shots).map(i=>'shots/'+i)];
+  S.project=d.project;S.scenes=d.scenes;S.shots=d.shots;cur=null;
+  new Set([...old,'meta/project',...Object.keys(S.scenes).map(i=>'scenes/'+i),...Object.keys(S.shots).map(i=>'shots/'+i)]).forEach(k=>save(k,0));render()}
+
+/* ---------- start ---------- */
+$('exp').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=u;a.download='filmbook-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+(async()=>{
+  try{idb=await openDB();
+    const d=await new Promise((ok,no)=>{const r=idb.transaction('data').objectStore('data').get('state');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+    if(d)Object.assign(S,d);idle();
+  }catch(e){failed='เบราว์เซอร์นี้เก็บข้อมูลไม่ได้ กด “สำรองข้อมูล” ก่อนปิดหน้า';idle()}
+  ready=true;render();
+})();
+</script>
+</body>
+</html>
